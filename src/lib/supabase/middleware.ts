@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isLocalMode, LOCAL_SESSION_COOKIE } from "@/lib/local/config";
 import { parseLocalSessionCookie } from "@/lib/local/session";
 
-const PUBLIC_PATHS = ["/auth/login", "/auth/register", "/auth/callback"];
+const PUBLIC_PATHS = ["/auth/login", "/auth/register", "/auth/callback", "/privacy", "/terms"];
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });

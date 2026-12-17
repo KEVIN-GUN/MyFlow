@@ -213,6 +213,15 @@ export default function LoginPage() {
               Daftar akun baru
             </Link>
           </p>
+
+          <div className="mt-4 flex items-center justify-center gap-4 text-xs text-[var(--foreground-subtle)]">
+            <Link href="/privacy" className="hover:text-[var(--foreground)] hover:underline">
+              Kebijakan Privasi
+            </Link>
+            <Link href="/terms" className="hover:text-[var(--foreground)] hover:underline">
+              Ketentuan Layanan
+            </Link>
+          </div>
         </section>
       </div>
     </main>
