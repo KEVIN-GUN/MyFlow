@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none" role="img" aria-labelledby="myflow-icon-title">
+  <title id="myflow-icon-title">MyFlow logo</title>
+  <rect x="0" y="0" width="256" height="256" rx="56" fill="#065F46"/>
+  <path d="M48 194V62H80L117 99L95 121L80 106V194H48Z" fill="#ECFDF5"/>
+  <path d="M106 132L176 62H208V194H176V106L128 154L106 132Z" fill="#34D399"/>
+</svg>

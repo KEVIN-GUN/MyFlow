@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js build & caches
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Local-first MyFlow persistence data
+.local-data/
+
+# Testing & logs
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
