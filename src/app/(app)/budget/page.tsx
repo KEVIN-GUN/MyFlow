@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthContext } from "@/lib/supabase/queries";
 import { getPaydayPeriodByCycleMonth, getPaydayPeriodForDate, prorate14DayBudget } from "@/lib/finance/cycles";
 import { toISODate } from "@/lib/utils";
 import { BudgetClient } from "@/components/budget/BudgetClient";
@@ -10,16 +10,7 @@ export default async function BudgetPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const sp = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("budget_start_day")
-    .eq("id", user!.id)
-    .single();
+  const { supabase, profile } = await getAuthContext();
 
   const payday = profile?.budget_start_day ?? 1;
   const today = toISODate(new Date());

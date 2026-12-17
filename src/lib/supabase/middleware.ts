@@ -93,13 +93,28 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("is_approved")
-      .eq("id", user.id)
-      .maybeSingle();
+    const APPROVED_COOKIE = "myflow_approved_uid";
+    const cachedUid = request.cookies.get(APPROVED_COOKIE)?.value;
+    let isApproved = cachedUid === user.id;
 
-    const isApproved = profile?.is_approved === true;
+    if (!isApproved) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_approved")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      isApproved = profile?.is_approved === true;
+      if (isApproved) {
+        supabaseResponse.cookies.set(APPROVED_COOKIE, user.id, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          maxAge: 300,
+          path: "/",
+        });
+      }
+    }
 
     if (!isApproved && !isPendingPage && !pathname.startsWith("/auth/callback")) {
       const url = request.nextUrl.clone();

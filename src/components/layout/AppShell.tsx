@@ -252,7 +252,7 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar (< lg) */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--surface-card)]/95 px-4 backdrop-blur-sm lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--surface-card)] px-4 lg:hidden">
           <Link href="/dashboard" className="flex items-center gap-2 rounded-lg">
             <BrandLogo size={30} className="shrink-0" />
             <span className="font-display text-base font-semibold tracking-[-0.02em]">
@@ -303,7 +303,7 @@ export function AppShell({
       {/* Mobile Fixed Bottom Navigation (< lg) */}
       <nav
         aria-label="Navigasi bawah"
-        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[var(--border)] bg-[var(--surface-card)]/95 backdrop-blur-sm lg:hidden"
+        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[var(--border)] bg-[var(--surface-card)] lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">

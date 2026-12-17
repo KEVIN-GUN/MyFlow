@@ -1,20 +1,15 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthContext } from "@/lib/supabase/queries";
+import { processDueRecurringSchedules } from "@/lib/recurring/engine";
 import { getPaydayPeriodForDate, prorate14DayBudget } from "@/lib/finance/cycles";
 import { toISODate } from "@/lib/utils";
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
 import type { Account, BudgetCycle, BudgetItem, Transaction } from "@/types/database";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user, profile } = await getAuthContext();
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("budget_start_day, hide_balance")
-    .eq("id", user!.id)
-    .single();
+  // Run idempotent auto-recurring engine on Dashboard entry
+  await processDueRecurringSchedules(supabase, user!.id);
 
   const payday = profile?.budget_start_day ?? 1;
   const today = toISODate(new Date());

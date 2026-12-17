@@ -90,14 +90,12 @@
   transition-property: transform, background-color;
   transition-duration: var(--dur-long), var(--dur-short);
   transition-timing-function: var(--ease-out);
-  will-change: transform;
 }
 
 /* Vertical digit-column reel */
 .mf-digit-reel {
   transition-property: transform;
   transition-timing-function: var(--ease-out);
-  will-change: transform;
 }
 
 .tabular-nums {

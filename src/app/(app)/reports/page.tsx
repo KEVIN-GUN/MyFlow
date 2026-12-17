@@ -1,20 +1,11 @@
-import { createClient } from "@/lib/supabase/server";
+import { getAuthContext } from "@/lib/supabase/queries";
 import { getPaydayPeriodForDate } from "@/lib/finance/cycles";
 import { toISODate } from "@/lib/utils";
 import { ReportsClient } from "@/components/reports/ReportsClient";
 import type { Account, BudgetCycle, BudgetItem, Transaction } from "@/types/database";
 
 export default async function ReportsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("budget_start_day")
-    .eq("id", user!.id)
-    .single();
+  const { supabase, profile } = await getAuthContext();
 
   const payday = profile?.budget_start_day ?? 1;
   const currentPeriod = getPaydayPeriodForDate(toISODate(new Date()), payday);
