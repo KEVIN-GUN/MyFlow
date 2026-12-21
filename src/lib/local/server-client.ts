@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { LOCAL_SESSION_COOKIE } from "./config";
 import {
+  localSignInDemo,
   localSignInWithPassword,
   localSignUp,
   resolveLocalUserFromCookie,
@@ -15,33 +16,46 @@ interface CookieReader {
   get(name: string): { value: string } | undefined;
 }
 
+interface LocalServerClientOptions {
+  forceDemo?: boolean;
+  namespace?: string;
+}
+
 /**
- * Server-side Supabase-compatible client backed directly by `.local-data/myflow-db.json`
- * and `.local-data/receipts/`.
+ * Server-side Supabase-compatible client backed by `.local-data/myflow-db.json`
+ * (in Local Mode) or `/tmp/myflow-demo-data/<namespace>/` (in Production Demo Mode).
  */
-export function createLocalServerClient(cookieReader: CookieReader) {
+export function createLocalServerClient(
+  cookieReader: CookieReader,
+  options?: LocalServerClientOptions
+) {
+  const forceDemo = options?.forceDemo === true;
+  const namespace = options?.namespace;
   const getCookieVal = () => cookieReader.get(LOCAL_SESSION_COOKIE)?.value;
 
-  const getCurrentUserId = (): string | null => {
-    const { user } = resolveLocalUserFromCookie(getCookieVal());
-    return user?.id ?? null;
+  const resolveUser = () => {
+    if (forceDemo) {
+      return localSignInDemo(namespace).user;
+    }
+    return resolveLocalUserFromCookie(getCookieVal(), namespace).user;
   };
 
   return {
     from(table: string) {
       return new LocalQueryBuilder(table as LocalTableName, async (query: SerializedQuery) => {
-        return executeLocalQuery(query, getCurrentUserId());
+        const user = resolveUser();
+        return executeLocalQuery(query, user?.id ?? null, namespace);
       });
     },
 
     auth: {
       async getUser() {
-        const { user } = resolveLocalUserFromCookie(getCookieVal());
+        const user = resolveUser();
         return { data: { user }, error: null };
       },
 
       async getSession() {
-        const { user } = resolveLocalUserFromCookie(getCookieVal());
+        const user = resolveUser();
         return {
           data: {
             session: user
@@ -70,13 +84,13 @@ export function createLocalServerClient(cookieReader: CookieReader) {
       async signUp({
         email,
         password,
-        options,
+        options: signUpOptions,
       }: {
         email: string;
         password: string;
         options?: { data?: { full_name?: string } };
       }) {
-        const res = localSignUp(email, password, options?.data?.full_name);
+        const res = localSignUp(email, password, signUpOptions?.data?.full_name);
         return {
           data: {
             user: res.user,
@@ -91,7 +105,7 @@ export function createLocalServerClient(cookieReader: CookieReader) {
       },
 
       async exchangeCodeForSession(_code: string) {
-        const { user } = resolveLocalUserFromCookie(getCookieVal());
+        const user = resolveUser();
         return {
           data: {
             user,
@@ -106,7 +120,7 @@ export function createLocalServerClient(cookieReader: CookieReader) {
       from(_bucket: string) {
         return {
           async upload(filePath: string, fileBody: Blob | ArrayBuffer | Buffer) {
-            const safeTarget = resolveSafeReceiptPath(filePath);
+            const safeTarget = resolveSafeReceiptPath(filePath, namespace);
             if (!safeTarget) {
               return { data: null, error: { message: "Path file struk tidak valid." } };
             }
@@ -124,7 +138,7 @@ export function createLocalServerClient(cookieReader: CookieReader) {
           },
 
           async createSignedUrl(filePath: string, _expiresIn: number) {
-            const safeTarget = resolveSafeReceiptPath(filePath);
+            const safeTarget = resolveSafeReceiptPath(filePath, namespace);
             if (!safeTarget || !fs.existsSync(safeTarget)) {
               return { data: null, error: { message: "Foto struk tidak ditemukan." } };
             }
@@ -138,7 +152,7 @@ export function createLocalServerClient(cookieReader: CookieReader) {
 
           async remove(paths: string[]) {
             for (const p of paths) {
-              const safeTarget = resolveSafeReceiptPath(p);
+              const safeTarget = resolveSafeReceiptPath(p, namespace);
               if (safeTarget && fs.existsSync(safeTarget)) {
                 fs.unlinkSync(safeTarget);
               }

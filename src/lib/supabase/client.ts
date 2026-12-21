@@ -1,10 +1,10 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isLocalMode } from "@/lib/local/config";
+import { isBrowserDemoMode, isLocalMode } from "@/lib/local/config";
 import { createLocalBrowserClient } from "@/lib/local/browser-client";
 
 export function createClient(): SupabaseClient {
-  if (isLocalMode()) {
+  if (isLocalMode() || isBrowserDemoMode()) {
     return createLocalBrowserClient() as unknown as SupabaseClient;
   }
 

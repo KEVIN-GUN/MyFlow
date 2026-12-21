@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isLocalMode, LOCAL_SESSION_COOKIE } from "@/lib/local/config";
+import { DEMO_MODE_COOKIE, isLocalMode, LOCAL_SESSION_COOKIE } from "@/lib/local/config";
 import { parseLocalSessionCookie } from "@/lib/local/session";
 
 const PUBLIC_PATHS = ["/auth/login", "/auth/register", "/auth/callback", "/privacy", "/terms"];
@@ -53,6 +53,21 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
+    return supabaseResponse;
+  }
+
+  // Production Demo Mode: isolated sandbox without hitting Supabase Auth
+  if (request.cookies.get(DEMO_MODE_COOKIE)?.value === "1") {
+    if (pathname === "/") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+    return supabaseResponse;
+  }
+
+  // Allow demo entry/exit endpoint without active Supabase session
+  if (pathname.startsWith("/api/local/")) {
     return supabaseResponse;
   }
 

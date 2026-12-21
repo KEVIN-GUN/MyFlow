@@ -6,7 +6,11 @@ import { useRouter } from "next/navigation";
 import { Lock, Mail, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { DEMO_USER_EMAIL, isLocalMode } from "@/lib/local/config";
+import {
+  clearBrowserDemoCookies,
+  DEMO_USER_EMAIL,
+  isLocalMode,
+} from "@/lib/local/config";
 import { signInLocalDemoAccount } from "@/lib/local/browser-client";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
@@ -21,6 +25,7 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      clearBrowserDemoCookies();
       const supabase = createClient();
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
@@ -49,15 +54,15 @@ export default function LoginPage() {
     }
   }
 
-  async function handleDemoLocalLogin() {
+  async function handleDemoLogin() {
     setLoading(true);
     try {
       const { user, error } = await signInLocalDemoAccount();
       if (error || !user) {
-        toast.error(error?.message || "Gagal masuk ke akun demo lokal.");
+        toast.error(error?.message || "Gagal masuk ke akun demo.");
         return;
       }
-      toast.success("Masuk menggunakan akun demo lokal.");
+      toast.success("Masuk menggunakan Akun Demo MyFlow.");
       router.push("/dashboard");
       router.refresh();
     } finally {
@@ -68,6 +73,7 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     setLoading(true);
     try {
+      clearBrowserDemoCookies();
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -105,28 +111,32 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {localMode && (
-            <div className="mb-5 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--primary-soft)] p-4">
-              <div>
-                <p className="text-xs font-semibold text-[var(--primary)]">
-                  Mode Lokal Aktif
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-[var(--foreground-muted)]">
-                  Data disimpan langsung di perangkat ini dengan contoh transaksi 4 bulan terakhir (
-                  <span className="font-medium text-[var(--foreground)]">{DEMO_USER_EMAIL}</span>).
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleDemoLocalLogin}
-                disabled={loading}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-50"
-              >
-                <Sparkles className="h-4 w-4" />
-                Masuk Akun Demo Lokal
-              </button>
+          <div className="mb-5 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--primary-soft)] p-4">
+            <div>
+              <p className="text-xs font-semibold text-[var(--primary)]">
+                {localMode ? "Mode Lokal Aktif" : "Ingin Lihat Dulu Tanpa Login?"}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-[var(--foreground-muted)]">
+                {localMode ? (
+                  <>
+                    Data disimpan langsung di perangkat ini dengan contoh transaksi 4 bulan terakhir (
+                    <span className="font-medium text-[var(--foreground)]">{DEMO_USER_EMAIL}</span>).
+                  </>
+                ) : (
+                  "Coba seluruh fitur MyFlow dengan data contoh 4 bulan terakhir tanpa perlu daftar akun."
+                )}
+              </p>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={loading}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4" />
+              {localMode ? "Masuk Akun Demo Lokal" : "Lihat Akun Demo"}
+            </button>
+          </div>
 
           <button
             type="button"

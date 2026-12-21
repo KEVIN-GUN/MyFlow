@@ -1,3 +1,4 @@
+import { clearBrowserDemoCookies } from "./config";
 import { LocalQueryBuilder } from "./query-builder";
 import type { LocalQueryError, LocalQueryResult, LocalTableName, SerializedQuery, SupabaseLikeUser } from "./types";
 
@@ -113,6 +114,7 @@ export function createLocalBrowserClient() {
 
       async signOut() {
         await postLocalDb({ kind: "auth", action: "signOut" });
+        clearBrowserDemoCookies();
         return { error: null };
       },
     },

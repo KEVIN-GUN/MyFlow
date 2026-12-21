@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   CreditCard,
   FileSpreadsheet,
   Home,
+  LogIn,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -16,11 +17,14 @@ import {
   ReceiptText,
   Repeat,
   Settings,
+  Sparkles,
   Sun,
   Target,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { createClient } from "@/lib/supabase/client";
+import { clearBrowserDemoCookies, DEMO_USER_EMAIL } from "@/lib/local/config";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/types/database";
 
@@ -79,9 +83,25 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  const [exitingDemo, setExitingDemo] = useState(false);
   const { resolvedTheme, toggleThemeWithTransition } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const isDemoProfile = profile.email === DEMO_USER_EMAIL;
+
+  async function handleExitDemo() {
+    setExitingDemo(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      clearBrowserDemoCookies();
+      router.push("/auth/login");
+      router.refresh();
+    } finally {
+      setExitingDemo(false);
+    }
+  }
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -296,6 +316,29 @@ export function AppShell({
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-safe sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
+          {isDemoProfile && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--primary-soft)] px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2 text-[var(--foreground)]">
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--primary)]" strokeWidth={1.75} />
+                <span>
+                  <strong className="font-semibold text-[var(--primary)]">Mode Demo Aktif</strong>
+                  <span className="mx-1.5 text-[var(--border-strong)]">|</span>
+                  <span className="text-[var(--foreground-muted)]">
+                    Jelajahi data contoh 4 bulan terakhir. Perubahan di sini tidak memengaruhi akun asli.
+                  </span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleExitDemo}
+                disabled={exitingDemo}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-50"
+              >
+                <LogIn className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {exitingDemo ? "Mengalihkan..." : "Masuk Akun Asli"}
+              </button>
+            </div>
+          )}
           {children}
         </main>
       </div>

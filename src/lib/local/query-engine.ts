@@ -507,9 +507,10 @@ function formatSingleResult(
 
 export function executeLocalQuery(
   query: SerializedQuery,
-  currentUserId: string | null
+  currentUserId: string | null,
+  namespace?: string
 ): LocalQueryResult {
-  const db = readLocalDb();
+  const db = readLocalDb(namespace);
   const table = query.table;
 
   if (!Array.isArray(getTableRows(db, table))) {
@@ -576,7 +577,7 @@ export function executeLocalQuery(
       inserted.push(prepared);
     }
 
-    writeLocalDb(db);
+    writeLocalDb(db, namespace);
 
     if (query.select) {
       const projected = inserted.map((r) => projectRow(db, table, r, query.select!));
@@ -610,7 +611,7 @@ export function executeLocalQuery(
       updated.push(nextRow);
     }
 
-    writeLocalDb(db);
+    writeLocalDb(db, namespace);
 
     if (query.select) {
       const projected = updated.map((r) => projectRow(db, table, r, query.select!));
@@ -637,7 +638,7 @@ export function executeLocalQuery(
 
     setTableRows(db, table, kept);
     applyDeleteCascades(db, table, deletedIds);
-    writeLocalDb(db);
+    writeLocalDb(db, namespace);
 
     if (query.select) {
       const projected = deleted.map((r) => projectRow(db, table, r, query.select!));

@@ -1,5 +1,5 @@
 /**
- * Local-first mode detection (Edge, Node, and Browser safe).
+ * Local-first & Production Demo Mode detection (Edge, Node, and Browser safe).
  *
  * Activates Local Mode when:
  * 1. NEXT_PUBLIC_LOCAL_MODE is explicitly "true" / "1"
@@ -42,6 +42,28 @@ function isPlaceholderValue(val: string): boolean {
 export const LOCAL_SESSION_COOKIE = "myflow_local_session";
 export const LOCAL_SIGNED_OUT_VALUE = "signed_out";
 
+export const DEMO_MODE_COOKIE = "myflow_demo_mode";
+export const DEMO_SID_COOKIE = "myflow_demo_sid";
+
 export const DEMO_USER_ID = "00000000-0000-4000-8000-000000000001";
 export const DEMO_USER_EMAIL = "demo@myflow.local";
 export const DEMO_USER_NAME = "Raka Pratama";
+
+export function isBrowserDemoMode(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie
+    .split(";")
+    .some((part) => part.trim() === `${DEMO_MODE_COOKIE}=1`);
+}
+
+export function clearBrowserDemoCookies(): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${DEMO_MODE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  document.cookie = `${DEMO_SID_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+}
+
+export function sanitizeDemoNamespace(sid?: string | null): string | undefined {
+  if (!sid) return undefined;
+  const cleaned = sid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+  return cleaned ? `demo-${cleaned}` : undefined;
+}

@@ -19,7 +19,10 @@ function toSupabaseUser(authUser: LocalAuthUser, profile?: Profile): SupabaseLik
   };
 }
 
-export function resolveLocalUserFromCookie(rawCookie: string | undefined | null): {
+export function resolveLocalUserFromCookie(
+  rawCookie: string | undefined | null,
+  namespace?: string
+): {
   user: SupabaseLikeUser | null;
   profile: Profile | null;
 } {
@@ -28,7 +31,7 @@ export function resolveLocalUserFromCookie(rawCookie: string | undefined | null)
     return { user: null, profile: null };
   }
 
-  const db = readLocalDb();
+  const db = readLocalDb(namespace);
   const authUser = db.auth_users.find((u) => u.id === parsed.session.userId);
   const profile = db.profiles.find((p) => p.id === parsed.session.userId) ?? null;
 
@@ -80,12 +83,12 @@ export function localSignInWithPassword(
   };
 }
 
-export function localSignInDemo(): {
+export function localSignInDemo(namespace?: string): {
   user: SupabaseLikeUser | null;
   sessionCookie: LocalSessionCookie | null;
   error: LocalQueryError | null;
 } {
-  const db = readLocalDb();
+  const db = readLocalDb(namespace);
   const demoAuth = db.auth_users.find((u) => u.id === DEMO_USER_ID);
   const demoProfile = db.profiles.find((p) => p.id === DEMO_USER_ID);
 

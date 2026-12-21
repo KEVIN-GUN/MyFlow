@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Lock, Mail, User } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { isLocalMode } from "@/lib/local/config";
+import { clearBrowserDemoCookies, isLocalMode } from "@/lib/local/config";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export default function RegisterPage() {
@@ -21,6 +21,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      clearBrowserDemoCookies();
       const supabase = createClient();
       const { error } = await supabase.auth.signUp({
         email: email.trim(),

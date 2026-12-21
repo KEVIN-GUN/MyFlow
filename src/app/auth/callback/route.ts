@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { DEMO_MODE_COOKIE, DEMO_SID_COOKIE } from "@/lib/local/config";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
+
+  const clearDemo = (res: NextResponse) => {
+    res.cookies.set(DEMO_MODE_COOKIE, "", { path: "/", maxAge: 0 });
+    res.cookies.set(DEMO_SID_COOKIE, "", { path: "/", httpOnly: true, maxAge: 0 });
+    return res;
+  };
 
   if (code) {
     const supabase = await createClient();
@@ -21,9 +28,9 @@ export async function GET(request: Request) {
           .maybeSingle();
 
         if (profile?.is_approved) {
-          return NextResponse.redirect(`${origin}/dashboard`);
+          return clearDemo(NextResponse.redirect(`${origin}/dashboard`));
         }
-        return NextResponse.redirect(`${origin}/auth/pending`);
+        return clearDemo(NextResponse.redirect(`${origin}/auth/pending`));
       }
     }
   }
