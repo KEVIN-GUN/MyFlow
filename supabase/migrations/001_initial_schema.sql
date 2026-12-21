@@ -1,5 +1,5 @@
 -- ============================================================================
--- Budgetku Enhanced - Initial PostgreSQL Schema, Triggers, Storage & RLS
+-- MyFlow - Initial PostgreSQL Schema, Triggers, Storage & RLS
 -- ============================================================================
 
 -- Enable UUID generation
