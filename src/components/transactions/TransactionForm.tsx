@@ -425,8 +425,8 @@ export function TransactionForm({
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="w-full space-y-5">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/transactions"
@@ -475,7 +475,9 @@ export function TransactionForm({
             />
           )}
 
-          <div className="mf-card space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] p-5 sm:p-6">
+          <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+          {/* Left Column: Primary Transaction Fields */}
+          <div className="mf-card space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] p-5 sm:p-6 lg:col-span-7">
           {/* 3 Transaction Type Tabs */}
           <div
             role="group"
@@ -667,9 +669,12 @@ export function TransactionForm({
               </button>
             </div>
           )}
+          </div>
 
+          {/* Right Column: Notes, Receipt, Recurring & Submit */}
+          <div className="mf-card space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] p-5 sm:p-6 lg:col-span-5">
           {/* Merchant & Notes */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <div>
               <label htmlFor="tx-merchant" className="mb-1.5 block text-sm font-medium">
                 Toko / Merchant (Opsional)
@@ -761,7 +766,7 @@ export function TransactionForm({
               </label>
 
               {isRecurring && (
-                <div className="mt-4 grid gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-2 sm:items-end">
+                <div className="mt-4 grid gap-3.5 border-t border-[var(--border)] pt-4 sm:grid-cols-2 sm:items-end lg:grid-cols-1">
                   <div>
                     <label
                       htmlFor="rec-freq"
@@ -783,7 +788,7 @@ export function TransactionForm({
                     />
                   </div>
 
-                  <div className="flex h-10 items-center">
+                  <div className="flex h-10 items-center lg:h-auto lg:pt-1">
                     <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[var(--foreground)]">
                       <input
                         type="checkbox"
@@ -796,7 +801,7 @@ export function TransactionForm({
                   </div>
 
                   {!isIndefinite && (
-                    <div className="sm:col-span-2">
+                    <div className="sm:col-span-2 lg:col-span-1">
                       <label
                         htmlFor="rec-end-date"
                         className="mb-1.5 block text-xs font-medium text-[var(--foreground-muted)]"
@@ -818,7 +823,7 @@ export function TransactionForm({
           )}
 
           {/* Submit Buttons */}
-          <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
+          <div className="flex flex-col gap-2.5 pt-1 sm:flex-row">
             {mode === "create" && (
               <button
                 type="button"
@@ -841,6 +846,7 @@ export function TransactionForm({
                   ? "Simpan & Selesai"
                   : "Simpan Perubahan"}
             </button>
+          </div>
           </div>
           </div>
         </>
