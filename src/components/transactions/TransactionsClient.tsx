@@ -8,6 +8,7 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  ChevronDown,
   FileSpreadsheet,
   Filter,
   Image as ImageIcon,
@@ -59,6 +60,7 @@ export function TransactionsClient({
     Boolean(initialAccountFilter || initialCategoryFilter)
   );
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
 
@@ -506,178 +508,257 @@ export function TransactionsClient({
                     const isIncome = tx.type === "income";
                     const isTransfer = tx.type === "transfer";
                     const isAdjustment = tx.type === "balance_adjustment";
+                    const isExpanded = expandedId === tx.id;
 
                     return (
-                      <div
-                        key={tx.id}
-                        className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-[var(--dur-micro)] hover:bg-[var(--surface-subtle)]/40"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                              isExpense
-                                ? "bg-[var(--expense-soft)] text-[var(--expense)]"
-                                : isIncome
-                                  ? "bg-[var(--income-soft)] text-[var(--income)]"
-                                  : "bg-[var(--transfer-soft)] text-[var(--transfer)]"
-                            }`}
-                          >
-                            {isExpense ? (
-                              <ArrowUpRight
-                                className="h-4 w-4"
-                                strokeWidth={1.75}
-                              />
-                            ) : isIncome ? (
-                              <ArrowDownLeft
-                                className="h-4 w-4"
-                                strokeWidth={1.75}
-                              />
-                            ) : (
-                              <ArrowLeftRight
-                                className="h-4 w-4"
-                                strokeWidth={1.75}
-                              />
-                            )}
-                          </div>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <p className="truncate text-sm font-medium text-[var(--foreground)]">
-                                {tx.merchant ||
-                                  tx.notes ||
-                                  (isTransfer
-                                    ? "Transfer antar rekening"
-                                    : isAdjustment
-                                      ? "Penyesuaian saldo"
-                                      : tx.category?.name || "Transaksi")}
-                              </p>
-                              {tx.receipt_path && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleViewReceipt(tx.receipt_path!)
-                                  }
-                                  title="Lihat foto struk"
-                                  className="inline-flex h-6 items-center gap-1 rounded-md bg-[var(--surface-subtle)] px-2 text-[11px] font-medium text-[var(--primary)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--border)]/60"
-                                >
-                                  <ImageIcon
-                                    className="h-3 w-3"
-                                    strokeWidth={1.75}
-                                  />
-                                  Struk
-                                </button>
-                              )}
-                            </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--foreground-subtle)]">
-                              {isTransfer ? (
-                                <span className="truncate">
-                                  {tx.account?.name ?? ""} ke{" "}
-                                  {tx.destination_account?.name ?? ""}
-                                </span>
-                              ) : (
-                                <>
-                                  <span className="truncate">
-                                    {tx.category?.name ??
-                                      (isAdjustment ? "Penyesuaian" : "Umum")}
-                                  </span>
-                                  {tx.account?.name && (
-                                    <>
-                                      <span
-                                        aria-hidden="true"
-                                        className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
-                                      />
-                                      <span className="truncate">
-                                        {tx.account.name}
-                                      </span>
-                                    </>
-                                  )}
-                                </>
-                              )}
-                              {tx.source === "import" && (
-                                <>
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
-                                  />
-                                  <span>Impor</span>
-                                </>
-                              )}
-                              {tx.source === "recurring" && (
-                                <>
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
-                                  />
-                                  <span>Berulang</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`whitespace-nowrap text-sm font-semibold tabular-nums ${
-                              isExpense
-                                ? "text-[var(--expense)]"
-                                : isIncome
-                                  ? "text-[var(--income)]"
-                                  : "text-[var(--foreground)]"
-                            }`}
-                          >
-                            {isExpense ? "-" : isIncome ? "+" : ""}
-                            {formatIDR(Number(tx.amount))}
-                          </span>
-
-                          {!isAdjustment && (
-                            <div className="relative" data-tx-menu>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setOpenMenuId((c) =>
-                                    c === tx.id ? null : tx.id
-                                  )
-                                }
-                                aria-label="Menu transaksi"
-                                aria-expanded={openMenuId === tx.id}
-                                className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground-subtle)] transition-[background-color,color] duration-[var(--dur-micro)] hover:bg-[var(--surface-subtle)] hover:text-[var(--foreground)]"
-                              >
-                                <MoreVertical
+                      <div key={tx.id}>
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
+                          onClick={() =>
+                            setExpandedId((curr) =>
+                              curr === tx.id ? null : tx.id
+                            )
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setExpandedId((curr) =>
+                                curr === tx.id ? null : tx.id
+                              );
+                            }
+                          }}
+                          className={`flex cursor-pointer items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-[var(--dur-micro)] hover:bg-[var(--surface-subtle)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)] ${
+                            isExpanded ? "bg-[var(--surface-subtle)]/35" : ""
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                                isExpense
+                                  ? "bg-[var(--expense-soft)] text-[var(--expense)]"
+                                  : isIncome
+                                    ? "bg-[var(--income-soft)] text-[var(--income)]"
+                                    : "bg-[var(--transfer-soft)] text-[var(--transfer)]"
+                              }`}
+                            >
+                              {isExpense ? (
+                                <ArrowUpRight
                                   className="h-4 w-4"
                                   strokeWidth={1.75}
                                 />
-                              </button>
-                              {openMenuId === tx.id && (
-                                <div className="mf-popover mf-float absolute right-0 z-20 mt-1 w-36 rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-1.5">
-                                  <Link
-                                    href={`/transactions/${tx.id}/edit`}
-                                    className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--foreground)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--surface-subtle)]"
-                                  >
-                                    <Pencil
-                                      className="h-3.5 w-3.5"
-                                      strokeWidth={1.75}
-                                    />
-                                    Edit
-                                  </Link>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenMenuId(null);
-                                      setDeleteTarget(tx);
-                                    }}
-                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--expense)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--expense-soft)]"
-                                  >
-                                    <Trash2
-                                      className="h-3.5 w-3.5"
-                                      strokeWidth={1.75}
-                                    />
-                                    Hapus
-                                  </button>
-                                </div>
+                              ) : isIncome ? (
+                                <ArrowDownLeft
+                                  className="h-4 w-4"
+                                  strokeWidth={1.75}
+                                />
+                              ) : (
+                                <ArrowLeftRight
+                                  className="h-4 w-4"
+                                  strokeWidth={1.75}
+                                />
                               )}
                             </div>
-                          )}
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <p className="truncate text-sm font-medium text-[var(--foreground)]">
+                                  {tx.merchant ||
+                                    tx.notes ||
+                                    (isTransfer
+                                      ? "Transfer antar rekening"
+                                      : isAdjustment
+                                        ? "Penyesuaian saldo"
+                                        : tx.category?.name || "Transaksi")}
+                                </p>
+                                {tx.receipt_path && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleViewReceipt(tx.receipt_path!);
+                                    }}
+                                    title="Lihat foto struk"
+                                    className="inline-flex h-6 items-center gap-1 rounded-md bg-[var(--surface-subtle)] px-2 text-[11px] font-medium text-[var(--primary)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--border)]/60"
+                                  >
+                                    <ImageIcon
+                                      className="h-3 w-3"
+                                      strokeWidth={1.75}
+                                    />
+                                    Struk
+                                  </button>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--foreground-subtle)]">
+                                {isTransfer ? (
+                                  <span className="truncate">
+                                    {tx.account?.name ?? ""} ke{" "}
+                                    {tx.destination_account?.name ?? ""}
+                                  </span>
+                                ) : (
+                                  <>
+                                    <span className="truncate">
+                                      {tx.category?.name ??
+                                        (isAdjustment ? "Penyesuaian" : "Umum")}
+                                    </span>
+                                    {tx.account?.name && (
+                                      <>
+                                        <span
+                                          aria-hidden="true"
+                                          className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
+                                        />
+                                        <span className="truncate">
+                                          {tx.account.name}
+                                        </span>
+                                      </>
+                                    )}
+                                  </>
+                                )}
+                                {tx.source === "import" && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
+                                    />
+                                    <span>Impor</span>
+                                  </>
+                                )}
+                                {tx.source === "recurring" && (
+                                  <>
+                                    <span
+                                      aria-hidden="true"
+                                      className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
+                                    />
+                                    <span>Berulang</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`whitespace-nowrap text-sm font-semibold tabular-nums ${
+                                isExpense
+                                  ? "text-[var(--expense)]"
+                                  : isIncome
+                                    ? "text-[var(--income)]"
+                                    : "text-[var(--foreground)]"
+                              }`}
+                            >
+                              {isExpense ? "-" : isIncome ? "+" : ""}
+                              {formatIDR(Number(tx.amount))}
+                            </span>
+
+                            <ChevronDown
+                              className={`h-4 w-4 shrink-0 text-[var(--foreground-subtle)] transition-transform duration-[var(--dur-short)] ${
+                                isExpanded ? "rotate-180" : ""
+                              }`}
+                              strokeWidth={1.75}
+                            />
+
+                            {!isAdjustment && (
+                              <div
+                                className="relative"
+                                data-tx-menu
+                                onClick={(e) => e.stopPropagation()}
+                                onKeyDown={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenMenuId((c) =>
+                                      c === tx.id ? null : tx.id
+                                    )
+                                  }
+                                  aria-label="Menu transaksi"
+                                  aria-expanded={openMenuId === tx.id}
+                                  className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground-subtle)] transition-[background-color,color] duration-[var(--dur-micro)] hover:bg-[var(--surface-subtle)] hover:text-[var(--foreground)]"
+                                >
+                                  <MoreVertical
+                                    className="h-4 w-4"
+                                    strokeWidth={1.75}
+                                  />
+                                </button>
+                                {openMenuId === tx.id && (
+                                  <div className="mf-popover mf-float absolute right-0 z-20 mt-1 w-36 rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-1.5">
+                                    <Link
+                                      href={`/transactions/${tx.id}/edit`}
+                                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--foreground)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--surface-subtle)]"
+                                    >
+                                      <Pencil
+                                        className="h-3.5 w-3.5"
+                                        strokeWidth={1.75}
+                                      />
+                                      Edit
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenMenuId(null);
+                                        setDeleteTarget(tx);
+                                      }}
+                                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--expense)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--expense-soft)]"
+                                    >
+                                      <Trash2
+                                        className="h-3.5 w-3.5"
+                                        strokeWidth={1.75}
+                                      />
+                                      Hapus
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
+
+                        {isExpanded && (
+                          <div className="border-t border-[var(--border)]/60 bg-[var(--surface-subtle)]/35 px-5 py-3.5 text-xs">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <p className="font-semibold text-[var(--foreground-muted)]">
+                                  Catatan
+                                </p>
+                                {tx.notes ? (
+                                  <p className="whitespace-pre-wrap break-words leading-relaxed text-[var(--foreground)]">
+                                    {tx.notes}
+                                  </p>
+                                ) : (
+                                  <p className="italic text-[var(--foreground-subtle)]">
+                                    Belum ada catatan untuk transaksi ini.
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="flex shrink-0 flex-col gap-1.5 sm:items-end">
+                                <p className="font-semibold text-[var(--foreground-muted)]">
+                                  Foto Struk
+                                </p>
+                                {tx.receipt_path ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleViewReceipt(tx.receipt_path!)
+                                    }
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-xs font-medium text-[var(--primary)] transition-colors duration-[var(--dur-micro)] hover:bg-[var(--primary-soft)]"
+                                  >
+                                    <ImageIcon
+                                      className="h-3.5 w-3.5"
+                                      strokeWidth={1.75}
+                                    />
+                                    Lihat Foto Struk
+                                  </button>
+                                ) : (
+                                  <span className="italic text-[var(--foreground-subtle)]">
+                                    Tidak ada foto struk
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
