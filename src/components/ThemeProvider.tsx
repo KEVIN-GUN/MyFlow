@@ -167,9 +167,25 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
 
       const { x, y } = getOriginCoords(event);
-      const maxRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y)
+      // On mobile browsers (Chrome/Samsung/Safari), the View Transition snapshot uses
+      // the largest viewport (lvh) which can be taller than window.innerHeight due to
+      // dynamic address/navigation bars and safe-area insets.
+      const viewportWidth = Math.max(
+        window.innerWidth,
+        document.documentElement.clientWidth,
+        window.visualViewport?.width ?? 0
+      );
+      const viewportHeight =
+        Math.max(
+          window.innerHeight,
+          document.documentElement.clientHeight,
+          window.visualViewport?.height ?? 0
+        ) + 120;
+      const maxRadius = Math.ceil(
+        Math.hypot(
+          Math.max(x, viewportWidth - x),
+          Math.max(y, viewportHeight - y)
+        )
       );
 
       try {
@@ -198,6 +214,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
               {
                 duration: 480,
                 easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                fill: "forwards",
                 pseudoElement: "::view-transition-new(root)",
               }
             );
