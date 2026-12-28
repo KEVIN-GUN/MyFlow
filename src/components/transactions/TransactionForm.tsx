@@ -38,6 +38,31 @@ interface TransactionFormProps {
   initialTransaction?: Transaction;
 }
 
+function formatAmountInput(raw: string | number): string {
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw) || raw <= 0) return "";
+    const [intPart, decPart] = String(raw).split(".");
+    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return decPart ? `${formattedInt},${decPart}` : formattedInt;
+  }
+  const cleaned = raw.replace(/[^\d,]/g, "");
+  if (!cleaned) return "";
+  const [rawInt = "", ...rest] = cleaned.split(",");
+  const strippedInt = rawInt.replace(/^0+(?=\d)/, "");
+  const formattedInt = strippedInt.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (rest.length > 0) {
+    const dec = rest.join("").slice(0, 2);
+    return `${formattedInt || "0"},${dec}`;
+  }
+  return formattedInt;
+}
+
+function parseAmountInput(formatted: string): number {
+  const normalized = formatted.replace(/\./g, "").replace(",", ".");
+  const num = Number(normalized);
+  return Number.isFinite(num) ? num : 0;
+}
+
 export function TransactionForm({
   mode,
   accounts,
@@ -58,7 +83,7 @@ export function TransactionForm({
     initialTransaction?.transaction_date ?? toISODate(new Date())
   );
   const [amount, setAmount] = useState(
-    initialTransaction ? String(initialTransaction.amount) : ""
+    initialTransaction ? formatAmountInput(Number(initialTransaction.amount)) : ""
   );
   const [accountId, setAccountId] = useState(
     initialTransaction?.account_id ?? activeAccounts[0]?.id ?? ""
@@ -111,8 +136,8 @@ export function TransactionForm({
   }
 
   function addQuickAmount(delta: number) {
-    const cur = Number(amount) || 0;
-    setAmount(String(cur + delta));
+    const cur = parseAmountInput(amount);
+    setAmount(formatAmountInput(cur + delta));
   }
 
   async function handleCreateInlineCategory() {
@@ -162,7 +187,7 @@ export function TransactionForm({
     }
 
     if (typeof parsed.amount === "number" && parsed.amount > 0) {
-      setAmount(String(parsed.amount));
+      setAmount(formatAmountInput(parsed.amount));
     }
 
     if (parsed.date) {
@@ -237,7 +262,7 @@ export function TransactionForm({
     if (tx.type === "expense" || tx.type === "income" || tx.type === "transfer") {
       setType(tx.type);
     }
-    setAmount(String(tx.amount));
+    setAmount(formatAmountInput(Number(tx.amount)));
     setAccountId(tx.account_id);
     if (tx.destination_account_id) setDestinationAccountId(tx.destination_account_id);
     if (tx.category_id) setCategoryId(tx.category_id);
@@ -259,7 +284,7 @@ export function TransactionForm({
   }
 
   async function saveTransaction(stayOnPage: boolean) {
-    const numericAmount = Number(amount);
+    const numericAmount = parseAmountInput(amount);
     if (!numericAmount || numericAmount <= 0) {
       toast.error("Masukkan nominal transaksi yang valid.");
       return;
@@ -557,12 +582,11 @@ export function TransactionForm({
               <span className="text-lg font-bold text-[var(--foreground-subtle)]">Rp</span>
               <input
                 id="tx-amount"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min="1"
-                step="any"
+                autoComplete="off"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => setAmount(formatAmountInput(e.target.value))}
                 placeholder="0"
                 className="h-14 w-full bg-transparent px-2.5 font-display text-2xl font-bold tabular-nums focus:outline-none"
               />

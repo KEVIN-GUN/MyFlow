@@ -32,18 +32,106 @@ const CHART_COLORS = [
 ];
 
 type PresetRange = "current" | "3m" | "6m" | "1y" | "custom";
+type ChartMode = "candle" | "bar";
+
+interface CandleDatum {
+  key: string;
+  label: string;
+  tooltipLabel: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  range: [number, number];
+  pemasukan: number;
+  pengeluaran: number;
+  bersih: number;
+}
 
 interface TooltipEntry {
   name?: string;
   dataKey?: string;
-  value?: number;
+  value?: number | [number, number];
   color?: string;
   payload?: {
     name?: string;
     total?: number;
     color?: string;
     tooltipLabel?: string;
+    open?: number;
+    high?: number;
+    low?: number;
+    close?: number;
+    pemasukan?: number;
+    pengeluaran?: number;
+    bersih?: number;
   };
+}
+
+function CandlestickShape(props: unknown) {
+  const p = props as {
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    payload?: CandleDatum;
+  };
+  const { x = 0, y = 0, width = 0, height = 0, payload } = p;
+  if (!payload || width <= 0) return <g />;
+
+  const { open, high, low, close } = payload;
+  const isBull = close >= open;
+  const color = isBull ? "var(--income)" : "var(--expense)";
+  const centerX = x + width / 2;
+  const bodyWidth = Math.max(8, Math.min(34, width * 0.56));
+  const bodyX = centerX - bodyWidth / 2;
+
+  const span = high - low;
+  const absHeight = Math.abs(height);
+  const topY = height >= 0 ? y : y + height;
+
+  if (span <= 0 || absHeight <= 0) {
+    return (
+      <g>
+        <line
+          x1={bodyX}
+          y1={topY}
+          x2={bodyX + bodyWidth}
+          y2={topY}
+          stroke={color}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        />
+      </g>
+    );
+  }
+
+  const openY = topY + ((high - open) / span) * absHeight;
+  const closeY = topY + ((high - close) / span) * absHeight;
+  const bodyTop = Math.min(openY, closeY);
+  const bodyHeight = Math.max(3, Math.abs(closeY - openY));
+
+  return (
+    <g>
+      <line
+        x1={centerX}
+        y1={topY}
+        x2={centerX}
+        y2={topY + absHeight}
+        stroke={color}
+        strokeWidth={1.75}
+        strokeLinecap="round"
+      />
+      <rect
+        x={bodyX}
+        y={bodyTop}
+        width={bodyWidth}
+        height={bodyHeight}
+        rx={3}
+        fill={color}
+      />
+    </g>
+  );
 }
 
 function parseYMDToUTC(ymd: string): number {
@@ -75,6 +163,76 @@ function formatMonthLong(ym: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y || 2026, (m || 1) - 1, 1)));
+}
+
+function CandleTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: TooltipEntry[];
+  label?: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const d = payload[0]?.payload;
+  if (!d) return null;
+  const open = Number(d.open ?? 0);
+  const high = Number(d.high ?? 0);
+  const low = Number(d.low ?? 0);
+  const close = Number(d.close ?? 0);
+  const isBull = close >= open;
+
+  return (
+    <div className="mf-float min-w-[215px] rounded-xl border border-[var(--border)] bg-[var(--surface-card)] px-3.5 py-2.5 text-xs">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="font-display font-semibold text-[var(--foreground)]">
+          {d.tooltipLabel ?? label}
+        </p>
+        <span
+          className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+            isBull
+              ? "bg-[var(--income-soft)] text-[var(--income)]"
+              : "bg-[var(--expense-soft)] text-[var(--expense)]"
+          }`}
+        >
+          {isBull ? "Naik" : "Turun"}
+        </span>
+      </div>
+      <div className="space-y-1 text-[11px]">
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--foreground-subtle)]">Saldo Awal</span>
+          <span className="font-medium tabular-nums text-[var(--foreground)]">{formatIDR(open)}</span>
+        </div>
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--foreground-subtle)]">Tertinggi</span>
+          <span className="font-medium tabular-nums text-[var(--income)]">{formatIDR(high)}</span>
+        </div>
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--foreground-subtle)]">Terendah</span>
+          <span className="font-medium tabular-nums text-[var(--expense)]">{formatIDR(low)}</span>
+        </div>
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--foreground-subtle)]">Saldo Akhir</span>
+          <span className="font-semibold tabular-nums text-[var(--foreground)]">{formatIDR(close)}</span>
+        </div>
+      </div>
+      <div className="mt-2 space-y-1 border-t border-[var(--border)] pt-2 text-[11px]">
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--foreground-muted)]">Pemasukan</span>
+          <span className="font-semibold tabular-nums text-[var(--income)]">+{formatIDR(Number(d.pemasukan ?? 0))}</span>
+        </div>
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--foreground-muted)]">Pengeluaran</span>
+          <span className="font-semibold tabular-nums text-[var(--expense)]">-{formatIDR(Number(d.pengeluaran ?? 0))}</span>
+        </div>
+        <div className="flex justify-between gap-4">
+          <span className="text-[var(--foreground-muted)]">Arus Bersih</span>
+          <span className="font-semibold tabular-nums text-[var(--foreground)]">{formatIDR(Number(d.bersih ?? 0))}</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function CashflowTooltip({
@@ -115,7 +273,7 @@ function CashflowTooltip({
                 <span>{seriesLabel}</span>
               </span>
               <span className="font-semibold tabular-nums text-[var(--foreground)]">
-                {formatIDR(Number(entry.value ?? 0))}
+                {formatIDR(Number(Array.isArray(entry.value) ? entry.value[1] : entry.value ?? 0))}
               </span>
             </div>
           );
@@ -174,6 +332,7 @@ export function ReportsClient({
   budgetCycles: BudgetCycle[];
 }) {
   const [preset, setPreset] = useState<PresetRange>("current");
+  const [chartMode, setChartMode] = useState<ChartMode>("candle");
   const [customFrom, setCustomFrom] = useState(currentPeriod.startDate);
   const [customTo, setCustomTo] = useState(currentPeriod.endDate);
   const [accountFilter, setAccountFilter] = useState("");
@@ -314,6 +473,141 @@ export function ReportsClient({
 
   const dynamicMaxBarSize =
     trendData.length <= 2 ? 64 : trendData.length <= 5 ? 36 : 26;
+
+  const { candleData, candleDomain } = useMemo<{
+    candleData: CandleDatum[];
+    candleDomain: [number, number];
+  }>(() => {
+    const relevantTxs = filteredTxs
+      .filter((tx) => tx.type === "income" || tx.type === "expense")
+      .slice()
+      .sort((a, b) => {
+        if (a.transaction_date !== b.transaction_date) {
+          return a.transaction_date.localeCompare(b.transaction_date);
+        }
+        return (a.created_at ?? "").localeCompare(b.created_at ?? "");
+      });
+
+    if (relevantTxs.length === 0) {
+      return { candleData: [], candleDomain: [0, 100] };
+    }
+
+    const activeAccountTotal = accounts
+      .filter((a) => (accountFilter ? a.id === accountFilter : true))
+      .reduce((sum, a) => sum + Number(a.current_balance), 0);
+
+    // Reconstruct opening balance at start of selected range from transactions >= fromDate
+    const netSinceFrom = transactions
+      .filter((tx) => {
+        if (tx.type !== "income" && tx.type !== "expense") return false;
+        if (fromDate && tx.transaction_date < fromDate) return false;
+        if (accountFilter && tx.account_id !== accountFilter) return false;
+        return true;
+      })
+      .reduce(
+        (sum, tx) =>
+          sum + (tx.type === "income" ? Number(tx.amount) : -Number(tx.amount)),
+        0
+      );
+
+    let running = activeAccountTotal - netSinceFrom;
+
+    let buckets: {
+      key: string;
+      label: string;
+      tooltipLabel: string;
+      txs: Transaction[];
+    }[] = [];
+
+    if (isWeeklyMode && fromDate && toDate) {
+      const startMs = parseYMDToUTC(fromDate);
+      const endMs = parseYMDToUTC(toDate);
+      const weekCount = Math.max(1, Math.min(5, Math.ceil(rangeDays / 7)));
+      buckets = Array.from({ length: weekCount }, (_, i) => {
+        const bStart = startMs + i * 7 * 86_400_000;
+        const bEnd = Math.min(endMs, bStart + 6 * 86_400_000);
+        return {
+          key: `w-${i + 1}`,
+          label: `Mgg ${i + 1}`,
+          tooltipLabel: `Minggu ${i + 1} (${formatShortDayMonth(bStart)} – ${formatShortDayMonth(bEnd)})`,
+          txs: [],
+        };
+      });
+
+      for (const tx of relevantTxs) {
+        const dayOffset = Math.floor(
+          (parseYMDToUTC(tx.transaction_date) - startMs) / 86_400_000
+        );
+        const idx = Math.min(weekCount - 1, Math.max(0, Math.floor(dayOffset / 7)));
+        buckets[idx].txs.push(tx);
+      }
+    } else {
+      const map = new Map<string, Transaction[]>();
+      for (const tx of relevantTxs) {
+        const ym = tx.transaction_date.slice(0, 7);
+        const list = map.get(ym) ?? [];
+        list.push(tx);
+        map.set(ym, list);
+      }
+      buckets = Array.from(map.keys())
+        .sort((a, b) => a.localeCompare(b))
+        .map((ym) => ({
+          key: ym,
+          label: formatMonthShort(ym),
+          tooltipLabel: formatMonthLong(ym),
+          txs: map.get(ym) ?? [],
+        }));
+    }
+
+    let minLow = Infinity;
+    let maxHigh = -Infinity;
+
+    const data: CandleDatum[] = buckets.map((bucket) => {
+      const open = running;
+      let high = open;
+      let low = open;
+      let pemasukan = 0;
+      let pengeluaran = 0;
+
+      for (const tx of bucket.txs) {
+        const amt = Number(tx.amount);
+        if (tx.type === "income") {
+          pemasukan += amt;
+          running += amt;
+        } else {
+          pengeluaran += amt;
+          running -= amt;
+        }
+        if (running > high) high = running;
+        if (running < low) low = running;
+      }
+
+      const close = running;
+      if (low < minLow) minLow = low;
+      if (high > maxHigh) maxHigh = high;
+
+      return {
+        key: bucket.key,
+        label: bucket.label,
+        tooltipLabel: bucket.tooltipLabel,
+        open,
+        high,
+        low,
+        close,
+        range: [low, high],
+        pemasukan,
+        pengeluaran,
+        bersih: pemasukan - pengeluaran,
+      };
+    });
+
+    const span = maxHigh - minLow;
+    const pad = span > 0 ? span * 0.12 : Math.max(100_000, Math.abs(maxHigh) * 0.1);
+    return {
+      candleData: data,
+      candleDomain: [Math.floor(minLow - pad), Math.ceil(maxHigh + pad)],
+    };
+  }, [filteredTxs, transactions, accounts, accountFilter, isWeeklyMode, fromDate, toDate, rangeDays]);
 
   const categoryBreakdown = useMemo(() => {
     const map = new Map<
@@ -588,21 +882,99 @@ export function ReportsClient({
         className="mf-enter grid gap-5 lg:grid-cols-12"
         style={{ "--stagger": 3 } as React.CSSProperties}
       >
-        {/* Cashflow Trend Composed Chart — stretches full height to match Category card */}
+        {/* Cashflow / Balance Trend Chart — Candlestick default with Bar toggle */}
         <section className="mf-card flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface-card)] p-5 lg:col-span-7">
-          <h2 className="font-display text-base font-semibold">
-            Tren Pemasukan vs Pengeluaran
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--foreground-subtle)]">
-            {isWeeklyMode
-              ? "Arahkan kursor ke grafik untuk rincian nominal dan arus bersih mingguan."
-              : "Arahkan kursor ke grafik untuk rincian nominal dan arus bersih bulanan."}
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-base font-semibold">
+                {chartMode === "candle"
+                  ? "Pergerakan Saldo (Candlestick)"
+                  : "Tren Pemasukan vs Pengeluaran"}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--foreground-subtle)]">
+                {chartMode === "candle"
+                  ? isWeeklyMode
+                    ? "Rentang saldo awal, tertinggi, terendah, dan akhir per minggu."
+                    : "Rentang saldo awal, tertinggi, terendah, dan akhir per bulan."
+                  : isWeeklyMode
+                    ? "Arahkan kursor ke grafik untuk rincian nominal dan arus bersih mingguan."
+                    : "Arahkan kursor ke grafik untuk rincian nominal dan arus bersih bulanan."}
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label="Mode grafik"
+              className="inline-flex rounded-xl bg-[var(--surface-subtle)] p-1 text-xs font-semibold"
+            >
+              <button
+                type="button"
+                onClick={() => setChartMode("candle")}
+                className={`rounded-lg px-2.5 py-1 transition-colors ${
+                  chartMode === "candle"
+                    ? "bg-[var(--surface-card)] text-[var(--foreground)] shadow-xs"
+                    : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                Candle
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMode("bar")}
+                className={`rounded-lg px-2.5 py-1 transition-colors ${
+                  chartMode === "bar"
+                    ? "bg-[var(--surface-card)] text-[var(--foreground)] shadow-xs"
+                    : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                Batang
+              </button>
+            </div>
+          </div>
 
           <div className="relative mt-4 min-h-[340px] w-full flex-1">
-            {trendData.length === 0 ? (
+            {(chartMode === "candle" ? candleData.length === 0 : trendData.length === 0) ? (
               <div className="flex h-full min-h-[340px] items-center justify-center text-sm text-[var(--foreground-muted)]">
                 Belum ada data pada rentang ini.
+              </div>
+            ) : chartMode === "candle" ? (
+              <div className="absolute inset-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart
+                    data={candleData}
+                    margin={{ top: 12, right: 12, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="var(--border)"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12, fill: "var(--foreground-subtle)" }}
+                    />
+                    <YAxis
+                      domain={candleDomain}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v) => formatCompactIDR(Number(v))}
+                      tick={{ fontSize: 11, fill: "var(--foreground-subtle)" }}
+                      width={88}
+                    />
+                    <Tooltip
+                      content={<CandleTooltip />}
+                      cursor={{ fill: "var(--surface-subtle)", fillOpacity: 0.65 }}
+                    />
+                    <Bar
+                      dataKey="range"
+                      name="Rentang Saldo"
+                      shape={CandlestickShape}
+                      isAnimationActive={false}
+                      maxBarSize={48}
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
               </div>
             ) : (
               <div className="absolute inset-0">
@@ -671,6 +1043,18 @@ export function ReportsClient({
               </div>
             )}
           </div>
+          {chartMode === "candle" && candleData.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-[var(--foreground-subtle)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--income)]" />
+                Saldo Naik (Akhir ≥ Awal)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--expense)]" />
+                Saldo Turun (Akhir &lt; Awal)
+              </span>
+            </div>
+          )}
         </section>
 
         {/* Interactive Category Donut + Synchronized Highlighting */}

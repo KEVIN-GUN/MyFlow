@@ -117,9 +117,11 @@ export function RollingNumber({
   const [reducedMotion, setReducedMotion] = useState(false);
   const [primed, setPrimed] = useState(false);
   const [instant, setInstant] = useState(true);
+  const [settled, setSettled] = useState(false);
   const hasMountedRef = useRef(false);
   const initialMaskedRef = useRef(masked);
   const prevMaskedRef = useRef(masked);
+  const prevFormattedRef = useRef<string | null>(null);
 
   const formatted = useMemo(
     () => formatNumberDisplay(value, format, sign, prefix, suffix),
@@ -147,18 +149,21 @@ export function RollingNumber({
       hasMountedRef.current = true;
       setPrimed(Boolean(initialMaskedRef.current));
       setInstant(false);
+      setSettled(!initialMaskedRef.current);
       return;
     }
 
     if (hasMountedRef.current) {
       setPrimed(false);
       setInstant(false);
+      setSettled(true);
       return;
     }
 
     let cancelled = false;
     setInstant(true);
     setPrimed(true);
+    setSettled(false);
 
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
@@ -178,6 +183,30 @@ export function RollingNumber({
     };
   }, [animateOnMount]);
 
+  // Re-trigger brief settle timer whenever the displayed value rolls
+  useEffect(() => {
+    if (prevFormattedRef.current === null) {
+      prevFormattedRef.current = formatted;
+    } else if (prevFormattedRef.current !== formatted && !masked && !reducedMotion) {
+      prevFormattedRef.current = formatted;
+      setSettled(false);
+    }
+  }, [formatted, masked, reducedMotion]);
+
+  // Switch back to native inline text once the CSS transition finishes so digits never drift vertically from subpixel reel rounding
+  useEffect(() => {
+    if (primed || masked) return;
+    if (reducedMotion || instant) {
+      setSettled(true);
+      return;
+    }
+    const maxDelay = 110;
+    const timer = window.setTimeout(() => {
+      setSettled(true);
+    }, duration + maxDelay + 40);
+    return () => window.clearTimeout(timer);
+  }, [primed, masked, reducedMotion, instant, duration, formatted]);
+
   // When privacy mask toggles after mount: prime hidden reels after fade-out, smoothly roll on reveal
   useEffect(() => {
     if (masked === undefined) return;
@@ -187,10 +216,12 @@ export function RollingNumber({
       prevMaskedRef.current = masked;
       setPrimed(false);
       setInstant(true);
+      setSettled(!masked);
       return;
     }
 
     if (masked) {
+      setSettled(false);
       const timer = window.setTimeout(() => {
         prevMaskedRef.current = true;
         setInstant(true);
@@ -200,6 +231,7 @@ export function RollingNumber({
     }
 
     // Unmasked: glide from primed 1-tick offset into real digits
+    setSettled(false);
     let cancelled = false;
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
@@ -220,7 +252,14 @@ export function RollingNumber({
 
   const effectiveDuration = reducedMotion || instant ? 0 : duration;
 
-  const reels = (
+  const reels = settled && !primed ? (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-[1.15em] items-center leading-[1.15] whitespace-pre tabular-nums"
+    >
+      {formatted}
+    </span>
+  ) : (
     <span
       aria-hidden="true"
       className="inline-flex items-center leading-[1.15] tabular-nums"
