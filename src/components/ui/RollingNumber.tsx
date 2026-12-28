@@ -156,7 +156,6 @@ export function RollingNumber({
     if (hasMountedRef.current) {
       setPrimed(false);
       setInstant(false);
-      setSettled(true);
       return;
     }
 
@@ -195,11 +194,12 @@ export function RollingNumber({
 
   // Switch back to native inline text once the CSS transition finishes so digits never drift vertically from subpixel reel rounding
   useEffect(() => {
-    if (primed || masked) return;
-    if (reducedMotion || instant) {
+    if (primed || masked || instant) return;
+    if (reducedMotion) {
       setSettled(true);
       return;
     }
+    if (!hasMountedRef.current) return;
     const maxDelay = 110;
     const timer = window.setTimeout(() => {
       setSettled(true);
