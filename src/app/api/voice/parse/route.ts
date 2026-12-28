@@ -1,10 +1,15 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { DEMO_MODE_COOKIE, isLocalMode } from "@/lib/local/config";
+import { createClient } from "@/lib/supabase/server";
 import {
   parseIndonesianVoiceTransaction,
   type ParsedVoiceTransaction,
   type VoiceAccountOption,
   type VoiceCategoryOption,
 } from "@/lib/voice/parser";
+
+const MAX_TRANSCRIPT_LENGTH = 500;
 
 interface VoiceParseRequestBody {
   transcript?: string;
@@ -129,12 +134,51 @@ async function parseWithGemini(
 
 export async function POST(request: Request) {
   try {
+    const cookieStore = await cookies();
+    const localMode = isLocalMode();
+    const isDemo = cookieStore.get(DEMO_MODE_COOKIE)?.value === "1";
+
+    let allowGemini = true;
+
+    if (!localMode) {
+      if (isDemo) {
+        // Never spend Gemini API quota in public Production Demo Mode
+        allowGemini = false;
+      } else {
+        const supabase = await createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+          return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("is_approved")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (!profile?.is_approved) {
+          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+      }
+    }
+
     const body = (await request.json()) as VoiceParseRequestBody;
     const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
 
     if (!transcript) {
       return NextResponse.json(
         { error: "Transkrip suara tidak boleh kosong." },
+        { status: 400 }
+      );
+    }
+
+    if (transcript.length > MAX_TRANSCRIPT_LENGTH) {
+      return NextResponse.json(
+        { error: `Transkrip suara maksimal ${MAX_TRANSCRIPT_LENGTH} karakter.` },
         { status: 400 }
       );
     }
@@ -147,7 +191,7 @@ export async function POST(request: Request) {
         : new Date().toISOString().slice(0, 10);
 
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
-    if (geminiKey) {
+    if (allowGemini && geminiKey) {
       try {
         const geminiResult = await parseWithGemini(
           geminiKey,
