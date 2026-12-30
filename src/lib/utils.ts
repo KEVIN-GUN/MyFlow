@@ -57,3 +57,65 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   savings: "Tabungan",
   investment: "Investasi",
 };
+
+export interface AmountInputOptions {
+  allowNegative?: boolean;
+  allowZero?: boolean;
+}
+
+export function formatAmountInput(
+  raw: string | number,
+  options: AmountInputOptions = {}
+): string {
+  const { allowNegative = false, allowZero = false } = options;
+
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw)) return "";
+    if (raw === 0) return allowZero ? "0" : "";
+    if (raw < 0 && !allowNegative) return "";
+    const sign = raw < 0 ? "-" : "";
+    const [intPart, decPart] = String(Math.abs(raw)).split(".");
+    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return decPart ? `${sign}${formattedInt},${decPart}` : `${sign}${formattedInt}`;
+  }
+
+  const trimmed = raw.trimStart();
+  const isNegative = allowNegative && trimmed.startsWith("-");
+  const cleaned = raw.replace(/[^\d,]/g, "");
+  if (!cleaned) return isNegative ? "-" : "";
+
+  const [rawInt = "", ...rest] = cleaned.split(",");
+  const strippedInt = rawInt.replace(/^0+(?=\d)/, "");
+  const formattedInt = strippedInt.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const sign = isNegative ? "-" : "";
+
+  if (rest.length > 0) {
+    const dec = rest.join("").slice(0, 2);
+    return `${sign}${formattedInt || "0"},${dec}`;
+  }
+
+  return `${sign}${formattedInt}`;
+}
+
+export function parseAmountInput(formatted: string): number {
+  const normalized = formatted.trim().replace(/\./g, "").replace(",", ".");
+  if (!normalized || normalized === "-") return 0;
+  const num = Number(normalized);
+  if (!Number.isFinite(num) || num === 0) return 0;
+  return num;
+}
+
+export function canAppendZeros(formatted: string): boolean {
+  if (!formatted || formatted.includes(",")) return false;
+  const digits = formatted.replace(/[^\d]/g, "");
+  return digits.length > 0 && Number(digits) > 0;
+}
+
+export function appendZerosToAmount(
+  formatted: string,
+  zeros = "000",
+  options: AmountInputOptions = {}
+): string {
+  if (!canAppendZeros(formatted)) return formatted;
+  return formatAmountInput(`${formatted}${zeros}`, options);
+}

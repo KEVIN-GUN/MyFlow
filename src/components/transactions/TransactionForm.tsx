@@ -19,10 +19,17 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { applyTransactionBalanceDelta } from "@/lib/recurring/engine";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
+import { AmountInput } from "@/components/ui/AmountInput";
 import { SelectField } from "@/components/ui/SelectField";
 import { VoiceInputBar } from "@/components/transactions/VoiceInputBar";
 import type { ParsedVoiceTransaction } from "@/lib/voice/parser";
-import { formatDateID, formatIDR, toISODate } from "@/lib/utils";
+import {
+  formatAmountInput,
+  formatDateID,
+  formatIDR,
+  parseAmountInput,
+  toISODate,
+} from "@/lib/utils";
 import type {
   Account,
   Category,
@@ -36,31 +43,6 @@ interface TransactionFormProps {
   categories: Category[];
   recentTransactions?: Transaction[];
   initialTransaction?: Transaction;
-}
-
-function formatAmountInput(raw: string | number): string {
-  if (typeof raw === "number") {
-    if (!Number.isFinite(raw) || raw <= 0) return "";
-    const [intPart, decPart] = String(raw).split(".");
-    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    return decPart ? `${formattedInt},${decPart}` : formattedInt;
-  }
-  const cleaned = raw.replace(/[^\d,]/g, "");
-  if (!cleaned) return "";
-  const [rawInt = "", ...rest] = cleaned.split(",");
-  const strippedInt = rawInt.replace(/^0+(?=\d)/, "");
-  const formattedInt = strippedInt.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  if (rest.length > 0) {
-    const dec = rest.join("").slice(0, 2);
-    return `${formattedInt || "0"},${dec}`;
-  }
-  return formattedInt;
-}
-
-function parseAmountInput(formatted: string): number {
-  const normalized = formatted.replace(/\./g, "").replace(",", ".");
-  const num = Number(normalized);
-  return Number.isFinite(num) ? num : 0;
 }
 
 export function TransactionForm({
@@ -578,19 +560,13 @@ export function TransactionForm({
             <label htmlFor="tx-amount" className="mb-1.5 block text-sm font-medium">
               Nominal
             </label>
-            <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5">
-              <span className="text-lg font-bold text-[var(--foreground-subtle)]">Rp</span>
-              <input
-                id="tx-amount"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                value={amount}
-                onChange={(e) => setAmount(formatAmountInput(e.target.value))}
-                placeholder="0"
-                className="h-14 w-full bg-transparent px-2.5 font-display text-2xl font-bold tabular-nums focus:outline-none"
-              />
-            </div>
+            <AmountInput
+              id="tx-amount"
+              size="lg"
+              value={amount}
+              onChange={setAmount}
+              placeholder="0"
+            />
             <div className="mt-2 flex flex-wrap gap-2">
               {[20_000, 50_000, 100_000].map((val) => (
                 <button

@@ -7,14 +7,15 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { SelectField } from "@/components/ui/SelectField";
-import { ACCOUNT_TYPE_LABELS } from "@/lib/utils";
+import { AmountInput } from "@/components/ui/AmountInput";
+import { ACCOUNT_TYPE_LABELS, parseAmountInput } from "@/lib/utils";
 import type { AccountType } from "@/types/database";
 
 export default function NewAccountPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [type, setType] = useState<AccountType>("bank");
-  const [initialBalance, setInitialBalance] = useState("0");
+  const [initialBalance, setInitialBalance] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -27,7 +28,7 @@ export default function NewAccountPage() {
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const numericBalance = Number(initialBalance.replace(",", ".")) || 0;
+      const numericBalance = parseAmountInput(initialBalance);
 
       const { error } = await supabase.from("accounts").insert({
         user_id: user.id,
@@ -105,14 +106,12 @@ export default function NewAccountPage() {
           <label htmlFor="acc-balance" className="mb-1.5 block text-sm font-medium">
             Saldo Awal (Rp)
           </label>
-          <input
+          <AmountInput
             id="acc-balance"
-            type="number"
-            step="0.01"
             value={initialBalance}
-            onChange={(e) => setInitialBalance(e.target.value)}
+            onChange={setInitialBalance}
             placeholder="0"
-            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm tabular-nums"
+            allowNegative
           />
         </div>
 

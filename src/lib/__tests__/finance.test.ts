@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { getPaydayPeriodForDate, prorate14DayBudget } from "@/lib/finance/cycles";
 import { advanceDueDate } from "@/lib/recurring/engine";
 import { parsePdfStatementText, parseSpreadsheetRows } from "@/lib/import/parser";
+import {
+  appendZerosToAmount,
+  canAppendZeros,
+  formatAmountInput,
+  parseAmountInput,
+} from "@/lib/utils";
 
 describe("Payday cycle & 14-day prorated budgets", () => {
   it("computes standard calendar month for payday=1", () => {
@@ -99,5 +105,39 @@ describe("Bank statement parsers (Excel/CSV & PDF)", () => {
     expect(rows[0].amount).toBe(120_000);
     expect(rows[1].type).toBe("income");
     expect(rows[1].amount).toBe(5_000_000);
+  });
+});
+
+describe("Amount input formatting & +000 helper", () => {
+  it("formats integers, decimals, zeros, and negative balances", () => {
+    expect(formatAmountInput("1500000")).toBe("1.500.000");
+    expect(formatAmountInput("005000")).toBe("5.000");
+    expect(formatAmountInput("12500,75")).toBe("12.500,75");
+    expect(formatAmountInput(0)).toBe("");
+    expect(formatAmountInput(0, { allowZero: true })).toBe("0");
+    expect(formatAmountInput(-1500000)).toBe("");
+    expect(formatAmountInput(-1500000, { allowNegative: true })).toBe("-1.500.000");
+    expect(formatAmountInput("-", { allowNegative: true })).toBe("-");
+    expect(formatAmountInput("-50000", { allowNegative: true })).toBe("-50.000");
+  });
+
+  it("parses formatted Indonesian amounts safely", () => {
+    expect(parseAmountInput("1.500.000")).toBe(1_500_000);
+    expect(parseAmountInput("12.500,75")).toBe(12_500.75);
+    expect(parseAmountInput("-1.500.000")).toBe(-1_500_000);
+    expect(parseAmountInput("-")).toBe(0);
+    expect(parseAmountInput("")).toBe(0);
+  });
+
+  it("appends triple zeros safely without creating leading zeros or decimals", () => {
+    expect(canAppendZeros("")).toBe(false);
+    expect(canAppendZeros("0")).toBe(false);
+    expect(canAppendZeros("-")).toBe(false);
+    expect(canAppendZeros("12,5")).toBe(false);
+    expect(canAppendZeros("15")).toBe(true);
+    expect(appendZerosToAmount("15")).toBe("15.000");
+    expect(appendZerosToAmount("15.000")).toBe("15.000.000");
+    expect(appendZerosToAmount("-5", "000", { allowNegative: true })).toBe("-5.000");
+    expect(appendZerosToAmount("")).toBe("");
   });
 });

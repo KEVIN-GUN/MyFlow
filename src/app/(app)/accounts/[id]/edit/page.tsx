@@ -7,7 +7,13 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { SelectField } from "@/components/ui/SelectField";
-import { ACCOUNT_TYPE_LABELS, toISODate } from "@/lib/utils";
+import { AmountInput } from "@/components/ui/AmountInput";
+import {
+  ACCOUNT_TYPE_LABELS,
+  formatAmountInput,
+  parseAmountInput,
+  toISODate,
+} from "@/lib/utils";
 import type { Account, AccountType } from "@/types/database";
 
 export default function EditAccountPage() {
@@ -16,7 +22,7 @@ export default function EditAccountPage() {
   const [account, setAccount] = useState<Account | null>(null);
   const [name, setName] = useState("");
   const [type, setType] = useState<AccountType>("bank");
-  const [currentBalance, setCurrentBalance] = useState("0");
+  const [currentBalance, setCurrentBalance] = useState("");
   const [includeInNetWorth, setIncludeInNetWorth] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -30,7 +36,12 @@ export default function EditAccountPage() {
         setAccount(acc);
         setName(acc.name);
         setType(acc.type);
-        setCurrentBalance(String(acc.current_balance));
+        setCurrentBalance(
+          formatAmountInput(Number(acc.current_balance), {
+            allowNegative: true,
+            allowZero: true,
+          })
+        );
         setIncludeInNetWorth(acc.include_in_net_worth);
       }
       setLoading(false);
@@ -44,7 +55,7 @@ export default function EditAccountPage() {
     setSaving(true);
     try {
       const supabase = createClient();
-      const newBalance = Number(currentBalance.replace(",", ".")) || 0;
+      const newBalance = parseAmountInput(currentBalance);
       const diff = newBalance - Number(account.current_balance);
 
       const { error } = await supabase
@@ -143,13 +154,12 @@ export default function EditAccountPage() {
           <label htmlFor="acc-balance" className="mb-1.5 block text-sm font-medium">
             Saldo Saat Ini (Rp)
           </label>
-          <input
+          <AmountInput
             id="acc-balance"
-            type="number"
-            step="0.01"
             value={currentBalance}
-            onChange={(e) => setCurrentBalance(e.target.value)}
-            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm tabular-nums"
+            onChange={setCurrentBalance}
+            placeholder="0"
+            allowNegative
           />
           <p className="mt-1.5 text-xs text-[var(--foreground-subtle)]">
             Saldo sudah termasuk seluruh transaksi. Perubahan saldo akan tercatat sebagai Penyesuaian Saldo di riwayat transaksi tanpa menghapus transaksi lama.
